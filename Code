@@ -1,0 +1,81 @@
+// Pin Definitions
+const int soilPin = A0;       // Soil moisture sensor
+const int waterLevelPin = A1; // Water level sensor
+const int relayPin = 7;       // Relay for water pump
+const int ledWatering = 8;    // LED for watering ON
+const int ledLowTank = 9;     // LED for tank low
+const int buzzerWatering = 10;// Buzzer when watering
+const int buzzerTankLow = 11; // Buzzer when tank low
+
+// Thresholds (adjust after calibration)
+const int soilDryThreshold = 600;   // Soil is considered dry above this value
+ const int soilMoistThreshold= 400;// Soil is considered moist below this value
+const int waterLowThreshold = 250;  // Tank water low (<25%)
+
+bool pumpOn = false; // Track pump state
+
+void setup() {
+  pinMode(relayPin, OUTPUT);
+  pinMode(ledWatering, OUTPUT);
+  pinMode(ledLowTank, OUTPUT);
+  pinMode(buzzerWatering, OUTPUT);
+  pinMode(buzzerTankLow, OUTPUT);
+
+  digitalWrite(relayPin, LOW);
+  digitalWrite(ledWatering, LOW);
+  digitalWrite(ledLowTank, LOW);
+  digitalWrite(buzzerWatering, LOW);
+  digitalWrite(buzzerTankLow, LOW);
+
+  Serial.begin(9600);
+}
+
+void loop() {
+  int soilValue = analogRead(soilPin);
+int waterLevelValue = analogRead(waterLevelPin);
+
+  Serial.print("Soil: ");
+  Serial.print(soilValue);
+  Serial.print(" | Water Level: ");
+  Serial.println(waterLevelValue);
+
+  // --- Check Tank First ---
+  if (waterLevelValue < waterLowThreshold) {
+    // Tank too low -> stop everything
+    stopPump();
+    digitalWrite(ledLowTank, HIGH);
+    digitalWrite(buzzerTankLow, HIGH);
+  } 
+  else {
+    digitalWrite(ledLowTank, LOW);
+    digitalWrite(buzzerTankLow, LOW);
+
+    // --- Soil Moisture Control ---
+    if (!pumpOn && soilValue > soilDryThreshold) {
+      // Soil is dry -> start watering
+      startPump();
+    }
+    else if (!pumpOn && soilValue < soilMoistThreshold) {
+      // Soil is moist enough -> stop watering
+      stopPump();
+    }
+  }
+
+  delay(500);
+}
+
+// --- Helper Functions ---
+void startPump() {
+  digitalWrite(relayPin, LOW);
+  digitalWrite(ledWatering, HIGH);
+  digitalWrite(buzzerWatering, HIGH);
+  pumpOn = true;
+  //delay(5000);
+  //stopPump();
+}
+void stopPump() {
+  digitalWrite(relayPin, HIGH);
+  digitalWrite(ledWatering, LOW);
+  digitalWrite(buzzerWatering, LOW);
+  pumpOn=false;
+}
